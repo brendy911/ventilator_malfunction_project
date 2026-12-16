@@ -1,0 +1,183 @@
+{
+  "model_name": "HistGradientBoostingClassifier",
+  "model_path": "final_histgradientboosting.joblib",
+  "target": "target_future_6w_ai10",
+  "best_params": {
+    "l2_regularization": 0.9922115592912175,
+    "learning_rate": 0.03,
+    "max_depth": 6,
+    "max_iter": 200,
+    "max_leaf_nodes": 31
+  },
+  "fit_time_sec": 21.01334810256958,
+  "latency_ms_mean": 25.983151998952962,
+  "latency_ms_p95": 33.12350999840418,
+  "thresholds": {
+    "primary_fpr_lt_15": {
+      "threshold": 0.20999999999999996,
+      "recall": 0.810341218337869,
+      "precision": 0.6305587229190421,
+      "f1": 0.7092341517039209,
+      "f2": 0.7666257377114113,
+      "fpr": 0.13419324300337257,
+      "fnr": 0.18965878166213104,
+      "roc_auc": 0.9132459086413128,
+      "pr_auc": 0.8380365628423325,
+      "brier": 0.07721352248335508,
+      "tn": 14633,
+      "fp": 2268,
+      "fn": 906,
+      "tp": 3871
+    },
+    "recall_ge_85": {
+      "threshold": 0.15999999999999998,
+      "recall": 0.8507431442327821,
+      "precision": 0.5413613960303717,
+      "f1": 0.6616737219146858,
+      "f2": 0.7634792410294946,
+      "fpr": 0.20371575646411455,
+      "fnr": 0.14925685576721792,
+      "roc_auc": 0.9132459086413128,
+      "pr_auc": 0.8380365628423325,
+      "brier": 0.07721352248335508,
+      "tn": 13458,
+      "fp": 3443,
+      "fn": 713,
+      "tp": 4064
+    },
+    "best_f2": {
+      "threshold": 0.20999999999999996,
+      "recall": 0.810341218337869,
+      "precision": 0.6305587229190421,
+      "f1": 0.7092341517039209,
+      "f2": 0.7666257377114113,
+      "fpr": 0.13419324300337257,
+      "fnr": 0.18965878166213104,
+      "roc_auc": 0.9132459086413128,
+      "pr_auc": 0.8380365628423325,
+      "brier": 0.07721352248335508,
+      "tn": 14633,
+      "fp": 2268,
+      "fn": 906,
+      "tp": 3871
+    }
+  },
+  "test_metrics_at_primary": {
+    "threshold": 0.20999999999999996,
+    "recall": 0.810341218337869,
+    "precision": 0.6305587229190421,
+    "f1": 0.7092341517039209,
+    "f2": 0.7666257377114113,
+    "fpr": 0.13419324300337257,
+    "fnr": 0.18965878166213104,
+    "roc_auc": 0.9132459086413128,
+    "pr_auc": 0.8380365628423325,
+    "brier": 0.07721352248335508,
+    "tn": 14633,
+    "fp": 2268,
+    "fn": 906,
+    "tp": 3871
+  },
+  "ablation_no_apparatus": {
+    "n_apparatus_cols": 100,
+    "metrics": {
+      "threshold": 0.4049999999999999,
+      "recall": 0.21352313167259787,
+      "precision": 0.29035012809564475,
+      "f1": 0.24607961399276237,
+      "f2": 0.2254542239511958,
+      "fpr": 0.14750606472989763,
+      "fnr": 0.7864768683274022,
+      "roc_auc": 0.6699274972203566,
+      "pr_auc": 0.3102480006652029,
+      "brier": 0.16682270947348946,
+      "tn": 14408,
+      "fp": 2493,
+      "fn": 3757,
+      "tp": 1020
+    },
+    "delta_recall": 0.5968180866652711,
+    "delta_pr_auc": 0.5277885621771297
+  },
+  "error_counts": {
+    "OK": 18504,
+    "FP": 2268,
+    "FN": 906
+  },
+  "top_fp_patients": {
+    "P119": 199,
+    "P138": 197,
+    "P032": 157,
+    "P132": 146,
+    "P070": 142,
+    "P069": 128,
+    "P139": 126,
+    "P013": 99,
+    "P061": 98,
+    "P019": 93
+  },
+  "top_fn_patients": {
+    "P061": 105,
+    "P139": 75,
+    "P079": 59,
+    "P132": 50,
+    "P154": 47,
+    "P119": 46,
+    "P069": 44,
+    "P043": 43,
+    "P091": 41,
+    "P030": 36
+  },
+  "top10_features_permutation": [
+    {
+      "feature": "AI",
+      "importance_mean": 0.17656706457269075,
+      "importance_std": 0.008688067791480136
+    },
+    {
+      "feature": "AI_roll1h_mean",
+      "importance_mean": 0.027076679499405842,
+      "importance_std": 0.007161853842292178
+    },
+    {
+      "feature": "heart_rate_roll1h_mean",
+      "importance_mean": 0.0028850544806283316,
+      "importance_std": 0.0004467571429208668
+    },
+    {
+      "feature": "AI_lag6",
+      "importance_mean": 0.0014846570798578245,
+      "importance_std": 0.0006354706857440679
+    },
+    {
+      "feature": "AI_roll24h_mean",
+      "importance_mean": 0.001219896523565837,
+      "importance_std": 0.0018006467784804987
+    },
+    {
+      "feature": "is_missing_compliance",
+      "importance_mean": 0.001041281670745205,
+      "importance_std": 0.0009315094922344215
+    },
+    {
+      "feature": "tidal_volume_roll6h_std",
+      "importance_mean": 0.0010368052163092223,
+      "importance_std": 0.00047637435046572724
+    },
+    {
+      "feature": "AI_lag1",
+      "importance_mean": 0.0010280576762880707,
+      "importance_std": 0.0007057124801747472
+    },
+    {
+      "feature": "daily_propofol",
+      "importance_mean": 0.0010226605259417987,
+      "importance_std": 0.0006040308247975264
+    },
+    {
+      "feature": "AI_roll6h_mean",
+      "importance_mean": 0.0008599730461850882,
+      "importance_std": 0.00027075971973557206
+    }
+  ]
+}
