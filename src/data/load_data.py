@@ -6,25 +6,12 @@ src/data/load_data.py
 
 Использование:
     from src.data.load_data import load_ramic, load_clarus, merge_resp_async
-
-    data = load_ramic()
-    resp, async_df, daily, demo, analytical = (
-        data["respiratory"],
-        data["asynchrony"],
-        data["daily_clinical"],
-        data["demographic"],
-        data["analytical"],
-    )
-
-Запуск проверки из терминала (из корня проекта):
-    python src/data/load_data.py
 """
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -73,6 +60,34 @@ def _detect_separator(path: Path) -> str:
     return "\t"
 
 
+def _clean_str(series: pd.Series) -> pd.Series:
+    """Очистка строковых колонок: кавычки, пробелы, null-токены → np.nan."""
+    s = series.astype(str).str.strip().str.strip('"').str.strip("'")
+    return s.replace({
+        "": np.nan, " ": np.nan,
+        "nan": np.nan, "NaN": np.nan,
+        "NULL": np.nan, "null": np.nan,
+        "NA": np.nan, "N/A": np.nan, "n/a": np.nan,
+        "not applicable": np.nan,
+    })
+
+
+def _to_numeric(series: pd.Series) -> pd.Series:
+    """Конвертация в float с заменой десятичной запятой ('21,5' → 21.5)."""
+    if series.dtype == object or str(series.dtype) in ("string", "str"):
+        s = _clean_str(series)
+        s = s.str.replace(",", ".", regex=False)
+        return pd.to_numeric(s, errors="coerce")
+    return pd.to_numeric(series, errors="coerce")
+
+
+def _clean_all_string_cols(df: pd.DataFrame) -> pd.DataFrame:
+    """Применить _clean_str ко всем строковым/object-колонкам."""
+    for col in df.select_dtypes(include=["object", "string", "str"]).columns:
+        df[col] = _clean_str(df[col])
+    return df
+
+
 def _read_ramic_file(path: Path) -> pd.DataFrame:
     """Прочитать .tab/.csv RAMIC с автоопределением разделителя и десятичной запятой."""
     sep = _detect_separator(path)
@@ -84,24 +99,22 @@ def _read_ramic_file(path: Path) -> pd.DataFrame:
         keep_default_na=True,
         low_memory=False,
     )
-    # Убираем кавычки/пробелы в строковых колонках
-    for col in df.select_dtypes(include=["object", "str"]).columns:
-        s = df[col].astype(str).str.strip().str.strip('"').str.strip("'")
-        s = s.replace({
-            "nan": np.nan, "NaN": np.nan, "NULL": np.nan,
-            "null": np.nan, "NA": np.nan, "": np.nan, " ": np.nan,
-        })
-        df[col] = s
+    df = _clean_all_string_cols(df)
     return df
 
 
 def _normalize_column_names(df: pd.DataFrame) -> pd.DataFrame:
-    """Привести имена колонок к единому виду (исправить опечатки)."""
+    """Привести имена колонок к единому виду (исправить опечатки и регистр)."""
     rename_map = {}
-    if "hear_rate" in df.columns and "heart_rate" not in df.columns:
-        rename_map["hear_rate"] = "heart_rate"
-    if "vmode1" in df.columns and "vm_mode" not in df.columns:
-        rename_map["vmode1"] = "vm_mode"
+    cols_lower = {c.lower(): c for c in df.columns}
+
+    if "hear_rate" in cols_lower and "heart_rate" not in cols_lower:
+        rename_map[cols_lower["hear_rate"]] = "heart_rate"
+    if "vmode1" in cols_lower and "vm_mode" not in cols_lower:
+        rename_map[cols_lower["vmode1"]] = "vm_mode"
+    if "apache_ii" in cols_lower and "apache_II" not in df.columns:
+        rename_map[cols_lower["apache_ii"]] = "apache_II"
+
     if rename_map:
         df = df.rename(columns=rename_map)
     return df
@@ -122,15 +135,17 @@ def clean_respiratory(
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Очистка respiratory: имена, время, числовые типы, фильтр выбросов."""
     df = _normalize_column_names(df.copy())
+    df = _clean_all_string_cols(df)
+
     df["time"] = _parse_time(df["time"])
     if resp_time_offset_hours:
         df["time"] = df["time"] + pd.Timedelta(hours=resp_time_offset_hours)
 
-    # Принудительно числовые колонки
+    # Принудительно числовые колонки (с поддержкой запятой)
     num_cols = [c for c in ADMISSIBLE_RANGES if c in df.columns] + ["breaths"]
     for c in num_cols:
         if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = _to_numeric(df[c])
 
     removed = pd.Series(dtype="int64")
     if apply_plausibility_filter:
@@ -158,6 +173,8 @@ def clean_asynchrony(
 ) -> pd.DataFrame:
     """Очистка asynchrony."""
     df = _normalize_column_names(df.copy())
+    df = _clean_all_string_cols(df)
+
     df["time"] = _parse_time(df["time"])
     if resp_time_offset_hours:
         df["time"] = df["time"] + pd.Timedelta(hours=resp_time_offset_hours)
@@ -169,7 +186,7 @@ def clean_asynchrony(
     ]
     for c in num_cols:
         if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = _to_numeric(df[c])
 
     df = df.dropna(subset=["patient_id", "time"]).sort_values(["patient_id", "time"])
     return df.reset_index(drop=True)
@@ -178,21 +195,24 @@ def clean_asynchrony(
 def clean_daily_clinical(df: pd.DataFrame) -> pd.DataFrame:
     """Очистка daily clinical: NaN23, типы, RASS>4, delirium, дата без времени."""
     df = _normalize_column_names(df.copy())
+    df = _clean_all_string_cols(df)
+
     df["time"] = _parse_time(df["time"])
 
     # Аномалии из официального data_filtering.py
-    df = df.replace({"NaN23": np.nan, "NaN23".lower(): np.nan})
+    df = df.replace({"NaN23": np.nan, "nan23": np.nan})
+
     if "cum_fluid_balance" in df.columns:
-        df["cum_fluid_balance"] = pd.to_numeric(df["cum_fluid_balance"], errors="coerce")
+        df["cum_fluid_balance"] = _to_numeric(df["cum_fluid_balance"])
     if "rass_16h" in df.columns:
-        df["rass_16h"] = pd.to_numeric(df["rass_16h"], errors="coerce")
+        df["rass_16h"] = _to_numeric(df["rass_16h"])
         df.loc[df["rass_16h"] > 4, "rass_16h"] = np.nan
 
-    # delirium: yes/no -> 1/0, "not applicable" -> NaN
+    # delirium: yes/no -> 1/0, "not applicable" уже стал NaN
     if "delirium" in df.columns:
         d = df["delirium"].astype(str).str.lower().str.strip()
-        df["delirium"] = d.map({"yes": 1.0, "no": 0.0, "not applicable": np.nan})
-        df["delirium"] = pd.to_numeric(df["delirium"], errors="coerce")
+        df["delirium"] = d.map({"yes": 1.0, "no": 0.0})
+        df["delirium"] = _to_numeric(df["delirium"])
 
     # Числовые клинические колонки
     num_cols = [
@@ -204,12 +224,11 @@ def clean_daily_clinical(df: pd.DataFrame) -> pd.DataFrame:
     ]
     for c in num_cols:
         if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = _to_numeric(df[c])
 
     if "nmba" in df.columns:
         df["nmba"] = df["nmba"].astype("string").str.lower()
 
-    # Для связи по дням оставим дату (00:00 UTC) в отдельной колонке date
     df["date"] = df["time"].dt.floor("D")
 
     df = df.dropna(subset=["patient_id", "time"]).sort_values(["patient_id", "time"])
@@ -217,8 +236,10 @@ def clean_daily_clinical(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_demographic(df: pd.DataFrame) -> pd.DataFrame:
-    """Очистка demographic (в .tab разделитель ';')."""
+    """Очистка demographic (в raw разделитель ';', числовые с запятой)."""
     df = _normalize_column_names(df.copy())
+    df = _clean_all_string_cols(df)
+
     num_cols = [
         "apache_II", "sofa_at_admission", "icu_stay", "hospital_stay",
         "days_on_mv", "ventilator_free_days", "weight", "height",
@@ -226,18 +247,23 @@ def clean_demographic(df: pd.DataFrame) -> pd.DataFrame:
     ]
     for c in num_cols:
         if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = _to_numeric(df[c])
+
     return df.dropna(subset=["patient_id"]).reset_index(drop=True)
 
 
 def clean_analytical(df: pd.DataFrame) -> pd.DataFrame:
     """Очистка analytical (лабораторные данные)."""
     df = _normalize_column_names(df.copy())
+    df = _clean_all_string_cols(df)
+
     if "time" in df.columns:
         df["time"] = _parse_time(df["time"])
+
     for c in df.columns:
         if c not in ("patient_id", "time"):
-            df[c] = pd.to_numeric(df[c], errors="coerce")
+            df[c] = _to_numeric(df[c])
+
     if "time" in df.columns:
         df = df.dropna(subset=["patient_id", "time"]).sort_values(["patient_id", "time"])
     return df.reset_index(drop=True)
