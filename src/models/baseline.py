@@ -183,7 +183,7 @@ def main() -> None:
         max_iter=1000,
         class_weight="balanced",
         solver="lbfgs",
-        n_jobs=-1,
+        # n_jobs=-1,
         random_state=42,
     )
     pipe = Pipeline([("pre", pre), ("clf", clf)])

@@ -142,7 +142,7 @@ def clean_respiratory(
         df["time"] = df["time"] + pd.Timedelta(hours=resp_time_offset_hours)
 
     # Принудительно числовые колонки (с поддержкой запятой)
-    num_cols = [c for c in ADMISSIBLE_RANGES if c in df.columns] + ["breaths"]
+    num_cols = [c for c in ADMISSIBLE_RANGES if c in df.columns] + ["breaths", "insp_time", "exp_time"]
     for c in num_cols:
         if c in df.columns:
             df[c] = _to_numeric(df[c])
