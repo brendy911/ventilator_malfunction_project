@@ -1,3 +1,5 @@
+[![GitHub](https://img.shields.io/badge/GitHub-repository-181717?logo=github)](https://github.com/brendy911/ventilator_malfunction_project)
+
 # 🫁 Ventilator Hidden Malfunction & Patient–Ventilator Deterioration Detection
 
 ML-система для раннего выявления скрытых неисправностей аппарата ИВЛ и критического рассогласования «пациент–аппарат» по данным **RAMIC-I**.
