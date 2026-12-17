@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+.ipynb_checkpoints
+.pytest_cache
+data/raw
+data/processed
+data/samples
+docs
+notebooks
+tests
+deployment/docker-compose.kafka.yml
+.env
