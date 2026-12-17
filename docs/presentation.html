@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Ventilator Hidden Malfunction Detection — Защита</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1220; color: #e8eefc; overflow: hidden; }
+  .slide { display: none; width: 100vw; height: 100vh; padding: 50px 70px; flex-direction: column; justify-content: center; }
+  .slide.active { display: flex; }
+  h1 { font-size: 44px; color: #fff; margin-bottom: 18px; line-height: 1.15; }
+  h2 { font-size: 34px; color: #6ee7ff; margin-bottom: 22px; border-bottom: 2px solid #1f3a5f; padding-bottom: 8px; }
+  h3 { font-size: 22px; color: #a5c8ff; margin: 14px 0 8px; }
+  p, li { font-size: 22px; line-height: 1.45; color: #d6e2f5; }
+  ul { margin-left: 28px; margin-top: 10px; }
+  li { margin-bottom: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .card { background: #121c31; border: 1px solid #22375a; border-radius: 14px; padding: 20px; }
+  .big { font-size: 38px; font-weight: 700; color: #6ee7ff; }
+  .tag { display: inline-block; background: #1b2f4d; color: #8fd3ff; padding: 5px 12px; border-radius: 20px; font-size: 16px; margin: 4px 6px 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; margin-top: 10px; }
+  th, td { border: 1px solid #284264; padding: 8px 12px; text-align: left; }
+  th { background: #172844; color: #8fd3ff; }
+  .ok { color: #4ade80; font-weight: 600; }
+  .warn { color: #fbbf24; font-weight: 600; }
+  img { max-width: 100%; max-height: 62vh; border-radius: 10px; border: 1px solid #2a4268; background: #fff; }
+  .counter { position: fixed; bottom: 16px; right: 24px; font-size: 16px; color: #6b85a8; }
+  .hint { position: fixed; bottom: 16px; left: 24px; font-size: 14px; color: #4c6588; }
+  .footer { margin-top: auto; font-size: 16px; color: #6b85a8; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide active">
+  <div class="tag">Итоговая аттестация • Инженер-архитектор ИИ</div>
+  <h1>Выявление скрытых неисправностей аппарата ИВЛ и критического рассогласования «пациент–аппарат»</h1>
+  <p style="margin-top:20px; font-size:24px; color:#8fd3ff;">ML-система прогнозирования асинхронии по данным ОРИТ (RAMIC-I)</p>
+  <div class="footer">Студент курса • 2026</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>Проблема и актуальность</h2>
+  <ul>
+    <li><b>Скрытая неисправность:</b> датчики аппарата показывают опасный режим, а SpO₂/ЧСС/АД пациента ещё компенсированы → «слепая зона».</li>
+    <li>Асинхрония «пациент–аппарат» встречается у <b>до 25%</b> пациентов на ИВЛ и связана с ростом летальности и длительности вентиляции.</li>
+    <li>Публичных ML-решений под эту задачу нет → уникальная постановка на стыке <b>предиктивного обслуживания</b> (Вариант Б) и <b>медицины</b> (Вариант Г).</li>
+  </ul>
+  <div class="grid3" style="margin-top:24px;">
+    <div class="card"><div class="big">25%</div><p>распространённость асинхронии</p></div>
+    <div class="card"><div class="big">1 час</div><p>горизонт раннего предупреждения</p></div>
+    <div class="card"><div class="big">&lt; 50 мс</div><p>SLA инференса</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>Задача и метрики</h2>
+  <div class="grid2">
+    <div>
+      <h3>Целевая переменная</h3>
+      <p><code>target_future_6w_ai10</code> ∈ {0, 1}</p>
+      <p>Появится ли <b>AI ≥ 10%</b> (Global Asynchrony Index) в следующие 6 окон (1 час).</p>
+      <h3>Данные</h3>
+      <p><b>RAMIC-I:</b> 155 пациентов, 100 459 10-минутных окон, ~19,7 млн дыханий.<br>
+      <b>Clarus v0.4:</b> концептуальная валидация.</p>
+    </div>
+    <div class="card">
+      <h3>Бизнес-ограничения</h3>
+      <table>
+        <tr><th>Метрика</th><th>Цель</th></tr>
+        <tr><td>Recall</td><td class="ok">≥ 0.85</td></tr>
+        <tr><td>FPR</td><td class="ok">&lt; 0.15</td></tr>
+        <tr><td>PR-AUC / ROC-AUC</td><td>≥ 0.80</td></tr>
+        <tr><td>Latency p95</td><td class="ok">&lt; 50 мс</td></tr>
+        <tr><td>Объяснимость</td><td>SHAP top-k</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>Данные и EDA</h2>
+  <div class="grid2">
+    <ul>
+      <li>Merged resp+async: <b>100 459 × 34</b>, шаг 10 мин.</li>
+      <li>Пропуски: <code>stress_index</code> 71.6%, <code>plat_press</code> 26.1%, <code>compliance</code> 15.9%, <code>sp02</code> 0.27%.</li>
+      <li><code>AI</code> скошен: median=0, 75%=3.72, max=100.</li>
+      <li>Топ корреляций с AI: <code>ie_breath</code> 0.76, <code>dt_breath</code> 0.68, <code>compliance</code> 0.27.</li>
+      <li>Баланс: AI≥10 сейчас 14.5%; <b>в след. 1 ч — 25.4%</b> (выбранный таргет).</li>
+      <li>Категориальная демография анонимизирована (NaN) → только числовые.</li>
+    </ul>
+    <img src="04_ai_distribution.png" alt="AI distribution">
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Архитектура решения</h2>
+  <img src="architecture.png" alt="Architecture" style="max-height:66vh;">
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Слои данных и Feature Store</h2>
+  <div class="grid2">
+    <div>
+      <h3>PostgreSQL: 4 слоя</h3>
+      <ul>
+        <li><b>raw</b> — исходные .tab как текст</li>
+        <li><b>cleaned</b> — типы, UTC, фильтры</li>
+        <li><b>features</b> — 100 459 × 151: rolling 1ч/6ч/24ч, лаги, mismatch</li>
+        <li><b>enriched</b> — 100 459 × 147 (отбор признаков)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Feature Store</h3>
+      <ul>
+        <li><b>Offline:</b> <code>features.key_features</code> (PostgreSQL)</li>
+        <li><b>Online:</b> Redis <code>fs:patient:{id}</code> — 155 записей</li>
+        <li>SQL-функции: <code>populate_key_features()</code>, <code>get_latest_features()</code></li>
+        <li>Web-обогащение: <code>features.web_enrichment</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Потоковая обработка Kafka</h2>
+  <div class="grid2">
+    <ul>
+      <li>Topic <code>ventilator-features</code>, 3 партиции, ключ = <code>patient_id</code></li>
+      <li><b>Producer:</b> idempotence, acks=all, retries=10, async callback</li>
+      <li><b>Consumer Group:</b> <code>ventilator-consumer-group</code>, <code>enable.auto.commit=False</code></li>
+      <li><b>Атомарность:</b> offset коммитится только после записи в PostgreSQL</li>
+      <li><b>Идемпотентность:</b> <code>ON CONFLICT (patient_id, "time") DO NOTHING</code></li>
+      <li>Проверка: LAG=0; повторная отправка → 20 строк / 20 уникальных ключей</li>
+    </ul>
+    <div class="card">
+      <div class="big">LAG = 0</div>
+      <p>CURRENT-OFFSET = LOG-END-OFFSET = 20</p>
+      <p style="margin-top:10px;">Повторная обработка не создаёт дубликатов ✅</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>Эксперименты: 4 алгоритма + CV-тюнинг</h2>
+  <table>
+    <tr><th>Модель</th><th>CV PR-AUC</th><th>Test PR-AUC</th><th>ROC-AUC</th><th>Recall</th><th>FPR</th><th>Brier</th><th>Latency p95</th></tr>
+    <tr><td>LogReg</td><td>0.7975</td><td>0.823</td><td>0.897</td><td>0.806</td><td class="warn">0.162</td><td>0.101</td><td>16.6 мс</td></tr>
+    <tr><td>RandomForest</td><td>0.8139</td><td>0.838</td><td>0.914</td><td>0.815</td><td>0.139</td><td>0.088</td><td class="warn">196.9 мс</td></tr>
+    <tr><td><b>HistGB</b></td><td class="ok">0.8147</td><td class="ok">0.838</td><td>0.913</td><td>0.810</td><td class="ok">0.134</td><td class="ok">0.077</td><td class="ok">33.0 мс</td></tr>
+    <tr><td>MLP</td><td>0.7839</td><td>0.803</td><td>0.892</td><td>0.797</td><td>0.154</td><td>0.088</td><td>13.7 мс</td></tr>
+  </table>
+  <p style="margin-top:16px;"><b>Выбор:</b> HistGradientBoosting — лучший PR-AUC, калибровка (Brier 0.077), FPR 0.134 и latency 33 мс. RF отпадает из-за 197 мс.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>Финальная модель: пороги и компромисс Recall ↔ FPR</h2>
+  <div class="grid2">
+    <div>
+      <table>
+        <tr><th>Режим</th><th>Порог</th><th>Recall</th><th>Precision</th><th>FPR</th></tr>
+        <tr><td><b>primary (FPR&lt;0.15)</b></td><td>0.21</td><td class="ok">0.810</td><td>0.631</td><td class="ok">0.134</td></tr>
+        <tr><td><b>Recall ≥ 0.85</b></td><td>0.16</td><td class="ok">0.851</td><td>0.541</td><td class="warn">0.204</td></tr>
+      </table>
+      <p style="margin-top:14px;">Двухпороговая политика: <b>0.21</b> — рабочий режим; <b>0.16</b> — безопасный для «проблемных» пациентов.</p>
+      <p style="margin-top:10px;">Ошибки @0.21: TN 14 633 / FP 2 268 / FN 906 / TP 3 871.</p>
+    </div>
+    <img src="final_roc_pr.png" alt="ROC PR">
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>Объяснимость и Ablation (H3)</h2>
+  <div class="grid2">
+    <img src="final_permutation_importance.png" alt="Permutation importance">
+    <div>
+      <h3>Топ-признаки (Δ PR-AUC)</h3>
+      <ul>
+        <li><b>AI</b> — 0.177</li>
+        <li><b>AI_roll1h_mean</b> — 0.027</li>
+        <li><b>heart_rate_roll1h_mean</b> — 0.003</li>
+        <li><b>AI_lag6</b>, <b>is_missing_compliance</b>, <b>daily_propofol</b> в топ-10</li>
+      </ul>
+      <h3 style="margin-top:16px;">Ablation без аппаратных признаков</h3>
+      <p>PR-AUC: <b>0.838 → 0.310</b> (Δ −0.528)<br>Recall: <b>0.810 → 0.214</b> (Δ −0.597)</p>
+      <p class="ok" style="margin-top:8px;">H3 подтверждена полностью</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>Сервинг, Docker и качество</h2>
+  <div class="grid2">
+    <div>
+      <h3>FastAPI + SHAP</h3>
+      <ul>
+        <li><code>/health</code>, <code>/model-info</code>, <code>/predict</code>, <code>/explain</code></li>
+        <li>Warm-up модели при старте → latency &lt; 50 мс</li>
+        <li>Swagger UI: <code>/docs</code></li>
+      </ul>
+      <h3>Docker Compose</h3>
+      <ul>
+        <li>PostgreSQL 16, Redis 7, Kafka, FastAPI — все <span class="ok">healthy</span></li>
+        <li>Один запуск: <code>docker compose up -d --build</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="big">20 passed</div>
+      <p>API (7) + БД/слои (4) + load_data (6) + ML utils (3)</p>
+      <div class="big" style="margin-top:14px;">65.25%</div>
+      <p>покрытие кода (порог 60% пройден)</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h2>Выводы и ограничения</h2>
+  <div class="grid2">
+    <div>
+      <h3>Достижения</h3>
+      <ul>
+        <li>Полный ML-стек: EDA → слои → Feature Store → Kafka → API → Docker</li>
+        <li>PR-AUC 0.838, ROC-AUC 0.913, Brier 0.077, p95 33 мс</li>
+        <li>SHAP для каждого алерта + двухпороговая политика</li>
+        <li>Воспроизводимость и 20 тестов (65%)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ограничения и развитие</h3>
+      <ul>
+        <li>При FPR &lt; 0.15 потолок Recall = 0.810 (для 0.85 нужен FPR 0.204)</li>
+        <li>Внешняя валидация на другом ОРИТ</li>
+        <li>Мониторинг дрейфа (Prometheus/Grafana/Evidently)</li>
+        <li>Расширение на 7-суточный горизонт ТО</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:24px; font-size:26px; color:#6ee7ff;">Спасибо! Готов к вопросам.</p>
+</section>
+
+<div class="hint">← / → — слайды • F11 — полный экран</div>
+<div class="counter" id="counter">1 / 12</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let idx = 0;
+  const counter = document.getElementById('counter');
+  function show(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('active', k === idx));
+    counter.textContent = (idx + 1) + ' / ' + slides.length;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+  });
+  show(0);
+</script>
+</body>
+</html>

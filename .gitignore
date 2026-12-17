@@ -4,7 +4,9 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
-
+.pytest_cache/
+.coverage
+htmlcov/
 # Env
 .env
 
@@ -14,7 +16,7 @@ data/raw/**/*.csv
 data/processed/*
 !data/processed/.gitkeep
 
-# Models
+# Models (кроме метаданных)
 *.pkl
 *.joblib
 *.h5
@@ -23,4 +25,11 @@ data/processed/*
 # IDE / OS
 .vscode/
 .idea/
-.DS_Store
+.DS_Store@"
+
+# Local / heavy artifacts
+.idea/
+data/
+docs.zip
+exportToHTML/
+*.docx

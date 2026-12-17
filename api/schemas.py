@@ -57,3 +57,9 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     db_connected: bool | None = None
     redis_connected: bool | None = None
+
+class PredictRequest(BaseModel):
+    patient_id: str | None = None
+    time: str | None = None
+    features: dict[str, Any] | None = None
+

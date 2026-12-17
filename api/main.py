@@ -29,6 +29,7 @@ from api.schemas import (
     ModelInfoResponse,
     PredictByFeaturesRequest,
     PredictByPatientRequest,
+    PredictRequest,
     PredictResponse,
 )
 
@@ -79,7 +80,7 @@ def health() -> HealthResponse:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         db_ok = True
-        engine.dispose()
+        # engine.dispose()
     except Exception:
         db_ok = False
 
@@ -124,19 +125,14 @@ def model_info() -> ModelInfoResponse:
 
 
 @app.post("/predict", response_model=PredictResponse, tags=["inference"])
-def predict(req: PredictByPatientRequest | None = None, body: PredictByFeaturesRequest | None = None):
-    """
-    Универсальный эндпоинт:
-    - если передан `patient_id` (query/body PredictByPatientRequest) — берём последнее окно из БД;
-    - если передан `features` (body PredictByFeaturesRequest) — считаем по присланным признакам.
-    """
+def predict(req: PredictRequest):
     service = get_model_service()
 
-    if body is not None and body.features:
-        res = service.predict_from_features(body.features)
+    if req.features:
+        res = service.predict_from_features(req.features)
         return PredictResponse(**res)
 
-    if req is not None and req.patient_id:
+    if req.patient_id:
         try:
             res = service.predict_by_patient(req.patient_id, req.time)
         except LookupError as e:

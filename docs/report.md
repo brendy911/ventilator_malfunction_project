@@ -1,8 +1,8 @@
 # Выявление скрытых неисправностей аппарата ИВЛ и критического рассогласования «пациент–аппарат»
-
+Университет Иннополис
 **Курс:** «Инженер-архитектор в сфере искусственного интеллекта»  
 **Итоговая аттестация**  
-**Автор:** студент курса  
+**Автор:** КОРНИЛОВ ЛЕОНИД АНАТОЛЬЕВИЧ 
 **Дата:** 2026
 
 ---
@@ -182,7 +182,7 @@
 
 ### 4.2 Структура и пропуски
 
-![Доля пропусков по признакам](eda/01_missing_top15.png)
+![Доля пропусков по признакам](01_missing_top15.png)
 
 | Признак | Доля пропусков | Комментарий |
 | :--- | :---: | :--- |
@@ -200,7 +200,7 @@
 
 ### 4.3 Распределение режимов ИВЛ
 
-![Распределение vm_mode](eda/02_vm_mode.png)
+![Распределение vm_mode](02_vm_mode.png)
 
 | Режим | Окон | Доля |
 | :--- | :---: | :---: |
@@ -216,7 +216,7 @@
 
 ### 4.4 Корреляционный анализ
 
-![Корреляционная матрица](eda/03_correlation_heatmap.png)
+![Корреляционная матрица](03_correlation_heatmap.png)
 
 Топ-15 корреляций с `AI` (Spearman):
 
@@ -255,7 +255,7 @@
 
 ### 4.6 Баланс классов и выбор целевой переменной
 
-![Распределение AI](eda/04_ai_distribution.png)
+![Распределение AI](04_ai_distribution.png)
 
 `AI` сильно скошен вправо: median = 0, 75% = 3.72, mean = 5.01, max = 100.  
 Распределение `AI` по порогам:
@@ -270,7 +270,7 @@
 
 **Кандидатные прогностические таргеты:**
 
-![Баланс классов](eda/05_target_balance.png)
+![Баланс классов](05_target_balance.png)
 
 | Целевая переменная | Положительных | Доля |
 | :--- | :---: | :---: |
@@ -372,11 +372,11 @@
 | Brier | 0.101 | 0.101 |
 | Latency mean / p95 | 12.98 / 14.73 ms | — |
 
-![ROC и PR кривые baseline](ml/baseline_roc_pr.png)
+![ROC и PR кривые baseline](baseline_roc_pr.png)
 
-![Матрица ошибок baseline](ml/baseline_confusion_matrix.png)
+![Матрица ошибок baseline](baseline_confusion_matrix.png)
 
-![Калибровка baseline](ml/baseline_calibration.png)
+![Калибровка baseline](baseline_calibration.png)
 
 **Выводы:**
 - Latency укладывается в SLA.
@@ -386,7 +386,7 @@
 
 ### 6.2 Сравнение 4 алгоритмов
 
-![Сравнение моделей](ml/model_comparison.png)
+![Сравнение моделей](model_comparison.png)
 
 | Модель | CV PR-AUC | Test PR-AUC | ROC-AUC | Recall | FPR | Brier | Latency p95 | Fit time |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -427,11 +427,11 @@
 
 **Основной рабочий режим — порог 0.21** (FPR 0.134, Recall 0.810).
 
-![ROC и PR финальной модели](ml/final_roc_pr.png)
+![ROC и PR финальной модели](final_roc_pr.png)
 
-![Матрица ошибок финальной модели](ml/final_confusion_matrix.png)
+![Матрица ошибок финальной модели](final_confusion_matrix.png)
 
-![Калибровка финальной модели](ml/final_calibration.png)
+![Калибровка финальной модели](final_calibration.png)
 
 **Матрица ошибок @ 0.21:** TN = 14 633, FP = 2 268, FN = 906, TP = 3 871.
 
@@ -491,7 +491,7 @@
 
 ### 6.5 Объяснимость (SHAP / Permutation importance)
 
-![Permutation importance](ml/final_permutation_importance.png)
+![Permutation importance](final_permutation_importance.png)
 
 **Топ-10 признаков (permutation importance, Δ PR-AUC):**
 
