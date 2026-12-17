@@ -11,3 +11,4 @@ scikit-learn>=1.4
 redis>=5.0
 beautifulsoup4>=4.12
 requests>=2.31
+confluent-kafka>=2.3.0
