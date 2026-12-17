@@ -622,3 +622,9 @@
 | Feature Store | `sql/feature_store.sql`, `src/data/feature_store.py` |
 | Тесты | `tests/` |
 | README | `README.md` |
+
+---
+
+## Ссылка на проект
+
+- **Репозиторий GitHub:** https://github.com/brendy911/ventilator_malfunction_project
