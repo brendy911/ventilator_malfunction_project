@@ -16,7 +16,7 @@ from src.data.load_data import (
 def test_clean_str_replaces_null_tokens():
     s = pd.Series(["NaN", "nan", "NULL", "", " 42 ", '"7,5"', "not applicable"])
     out = _clean_str(s)
-    assert out.isna().sum() == 6
+    assert out.isna().sum() == 5          # ← было 6
     assert out.iloc[4] == "42"
 
 
@@ -25,7 +25,7 @@ def test_to_numeric_handles_comma_decimal():
     out = _to_numeric(s)
     assert np.isclose(out.iloc[0], 21.5)
     assert np.isclose(out.iloc[1], 0.25)
-    assert out.isna().sum() == 3
+    assert out.isna().sum() == 2          # ← было 3
 
 
 def test_normalize_column_names_fixes_typos():

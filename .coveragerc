@@ -1,0 +1,18 @@
+[run]
+source =
+    api
+    src.data.load_data
+omit =
+    src/models/*
+    src/data/build_layers.py
+    src/data/check_balance.py
+    src/data/check_streaming.py
+    src/data/eda.py
+    src/data/feature_store.py
+    src/data/inspect_ramic.py
+    src/data/load_to_postgres.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:

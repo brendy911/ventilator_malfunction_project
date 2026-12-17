@@ -40,7 +40,22 @@ def test_predict_by_patient_p001():
     data = r.json()
     assert 0.0 <= data["probability"] <= 1.0
     assert data["prediction"] in (0, 1)
-    assert data["latency_ms"] < 50
+    # Санитарный предел для первого вызова в новом потоке TestClient (OpenMP cold-start)
+    assert data["latency_ms"] < 500
+
+
+def test_model_latency_direct():
+    """Latency самой модели на одном окне (без HTTP/TestClient оверхеда)."""
+    import numpy as np
+    from api.model_service import get_model_service
+
+    svc = get_model_service()
+    raw, _ = svc.fetch_latest_row("P001")
+
+    # 7 вызовов: первые 2 — прогрев OpenMP-пула в этом потоке, медиана по оставшимся 5
+    lat = [svc.predict_from_features(raw)["latency_ms"] for _ in range(7)]
+    median_ms = float(np.median(lat[2:]))
+    assert median_ms < 50, f"Median model latency {median_ms:.2f} ms >= 50"
 
 
 def test_predict_unknown_patient():
